@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FERDI PRO-ACCOUNTING v1.0</title>
+    <style>
+        :root { --primary: #3498db; --success: #2ecc71; --danger: #e74c3c; --dark: #2c3e50; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; padding: 20px; color: var(--dark); }
+        
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { margin: 0; color: var(--dark); border-bottom: 4px solid var(--primary); display: inline-block; }
+
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
+        .card h3 { margin: 0; font-size: 14px; color: #7f8c8d; text-transform: uppercase; }
+        .card p { margin: 10px 0 0; font-size: 24px; font-weight: bold; }
+
+        .main-content { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .form-section, .table-section { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+        input, select, button { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #2980b9; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th { background: #ecf0f1; padding: 12px; text-align: left; }
+        td { padding: 12px; border-bottom: 1px solid #eee; }
+        
+        .debit { color: var(--success); font-weight: bold; }
+        .kredit { color: var(--danger); font-weight: bold; }
+
+        @media (max-width: 800px) { .main-content { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>FERDI PRO-ACCOUNTING</h1>
+    <p>Sistem Akuntansi Detail & Akurat</p>
+</div>
+
+<div class="dashboard">
+    <div class="card">
+        <h3>Total Kas (Aset)</h3>
+        <p id="totalKas" style="color: var(--primary);">Rp 0</p>
+    </div>
+    <div class="card">
+        <h3>Total Pendapatan</h3>
+        <p id="totalPendapatan" style="color: var(--success);">Rp 0</p>
+    </div>
+    <div class="card">
+        <h3>Total Beban/Biaya</h3>
+        <p id="totalBeban" style="color: var(--danger);">Rp 0</p>
+    </div>
+    <div class="card">
+        <h3>Laba Bersih</h3>
+        <p id="labaBersih">Rp 0</p>
+    </div>
+</div>
+
+<div class="main-content">
+    <!-- FORM INPUT -->
+    <div class="form-section">
+        <h3>Input Transaksi</h3>
+        <label>Keterangan</label>
+        <input type="text" id="desc" placeholder="Contoh: Jual Jasa Coding">
+        
+        <label>Jenis Transaksi</label>
+        <select id="type">
+            <option value="masuk">Pendapatan (Kas di Debit)</option>
+            <option value="keluar">Beban/Biaya (Kas di Kredit)</option>
+        </select>
+
+        <label>Nominal (Rp)</label>
+        <input type="number" id="amount" placeholder="0">
+
+        <button onclick="tambahTransaksi()">CATAT TRANSAKSI</button>
+    </div>
+
+    <!-- TABEL JURNAL -->
+    <div class="table-section">
+        <h3>Jurnal Umum Detail</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Keterangan</th>
+                    <th>Debit (Masuk)</th>
+                    <th>Kredit (Keluar)</th>
+                </tr>
+            </thead>
+            <tbody id="jurnalBody">
+                <!-- Data masuk sini -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let jurnal = [];
+    let kas = 0;
+    let pendapatan = 0;
+    let beban = 0;
+
+    function tambahTransaksi() {
+        const desc = document.getElementById('desc').value;
+        const type = document.getElementById('type').value;
+        const amount = parseFloat(document.getElementById('amount').value);
+
+        if (!desc || !amount || amount <= 0) {
+            alert("Isi data dengan benar, Fer!");
+            return;
+        }
+
+        const data = {
+            keterangan: desc,
+            nominal: amount,
+            tipe: type,
+            waktu: new Date().toLocaleTimeString()
+        };
+
+        jurnal.push(data);
+        updateLogika(data);
+        renderTabel();
+        clearForm();
+    }
+
+    function updateLogika(data) {
+        if (data.tipe === 'masuk') {
+            kas += data.nominal;
+            pendapatan += data.nominal;
+        } else {
+            kas -= data.nominal;
+            beban += data.nominal;
+        }
+
+        // Update Dashboard
+        document.getElementById('totalKas').innerText = formatIDR(kas);
+        document.getElementById('totalPendapatan').innerText = formatIDR(pendapatan);
+        document.getElementById('totalBeban').innerText = formatIDR(beban);
+        
+        const laba = pendapatan - beban;
+        const labaEl = document.getElementById('labaBersih');
+        labaEl.innerText = formatIDR(laba);
+        labaEl.style.color = laba >= 0 ? 'var(--success)' : 'var(--danger)';
+    }
+
+    function renderTabel() {
+        const body = document.getElementById('jurnalBody');
+        body.innerHTML = '';
+
+        jurnal.forEach(item => {
+            const row = document.createElement('tr');
+            if (item.tipe === 'masuk') {
+                row.innerHTML = `
+                    <td>${item.keterangan} <br><small>${item.waktu}</small></td>
+                    <td class="debit">${formatIDR(item.nominal)}</td>
+                    <td>-</td>
+                `;
+            } else {
+                row.innerHTML = `
+                    <td>${item.keterangan} <br><small>${item.waktu}</small></td>
+                    <td>-</td>
+                    <td class="kredit">${formatIDR(item.nominal)}</td>
+                `;
+            }
+            body.appendChild(row);
+        });
+    }
+
+    function formatIDR(num) {
+        return "Rp " + num.toLocaleString('id-ID');
+    }
+
+    function clearForm() {
+        document.getElementById('desc').value = '';
+        document.getElementById('amount').value = '';
+    }
+</script>
+
+</body>
+</html>
